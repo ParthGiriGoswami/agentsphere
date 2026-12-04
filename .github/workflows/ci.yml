@@ -1,0 +1,86 @@
+name: AgentSphere CI/CD & AI Safety Evaluations
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  node-typecheck-build-test:
+    name: Typecheck, Build & API/Safety Tests (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm install
+      - name: TypeScript Lint
+        run: npm run lint
+      - name: Build React Frontend
+        run: npm run build
+      - name: Run Vitest + Supertest Safety & Regression Suite
+        env:
+          NODE_ENV: test
+        run: npm test
+      - name: Dependency Security Audit
+        run: npm audit --audit-level=high || true
+
+  python-gateway-test:
+    name: FastAPI Gateway & Document Pipeline Tests (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gateway-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run pytest
+        run: pytest -v
+
+  secret-scan:
+    name: Secret Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify no literal API keys committed
+        run: |
+          if grep -rnE '(AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36})' src server services db infra; then
+            echo "Potential hardcoded credential detected!"
+            exit 1
+          fi
+
+  docker-build-verify:
+    name: Validate Dockerfiles & Compose Configuration
+    runs-on: ubuntu-latest
+    needs: [node-typecheck-build-test, python-gateway-test, secret-scan]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml schema
+        env:
+          POSTGRES_PASSWORD: ci_placeholder_not_used_in_prod
+        run: docker compose config --quiet
+      - name: Build Frontend image
+        run: docker build -f Dockerfile.frontend -t agentsphere-frontend:ci .
+      - name: Build Core API image
+        run: docker build -f Dockerfile.api -t agentsphere-core-api:ci .
+      - name: Build Python Gateway image
+        run: docker build -f services/gateway-py/Dockerfile -t agentsphere-gateway-py:ci ./services/gateway-py
+
+  deploy-approval-gate:
+    name: Production Deployment (Manual Approval Gate)
+    runs-on: ubuntu-latest
+    needs: [docker-build-verify]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    steps:
+      - name: Deployment ready
+        run: echo "All safety evals, unit/API tests, secret checks, and container builds passed."

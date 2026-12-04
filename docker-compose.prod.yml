@@ -1,0 +1,29 @@
+# Production-like hardened overrides: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  core-api:
+    environment:
+      NODE_ENV: production
+      ALLOW_DEMO_LOGIN: "false"
+      USE_PYTHON_GATEWAY: "true"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required in production}
+      VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:?VAULT_ENCRYPTION_KEY is required in production}
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:?GATEWAY_INTERNAL_TOKEN is required in production}
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 1024M
+  gateway-py:
+    environment:
+      ENVIRONMENT: production
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:?GATEWAY_INTERNAL_TOKEN is required in production}
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 1024M
+  worker:
+    deploy:
+      replicas: 2

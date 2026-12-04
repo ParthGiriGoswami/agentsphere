@@ -1,0 +1,6 @@
+{
+  "name": "AgentSphere",
+  "description": "Multi-tenant AI agent, knowledge retrieval, and workflow automation platform with prompt governance, encrypted secrets, provider gateway, human approvals, safety evals, and full Docker infrastructure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

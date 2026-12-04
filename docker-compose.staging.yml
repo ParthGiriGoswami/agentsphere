@@ -1,0 +1,15 @@
+# Staging overrides: docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
+services:
+  core-api:
+    environment:
+      NODE_ENV: staging
+      ALLOW_DEMO_LOGIN: "true"
+      USE_PYTHON_GATEWAY: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+  gateway-py:
+    environment:
+      ENVIRONMENT: staging

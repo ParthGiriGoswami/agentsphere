@@ -1,0 +1,31 @@
+# Mandatory Assessments 01–15 Mapping & Known Limitations
+
+| # | Assessment | Delivered Implementation | Primary Paths |
+| --- | --- | --- | --- |
+| 01 | AI SaaS frontend | Responsive React 19 + TypeScript + Tailwind v4 dashboard with 12 modules: Overview (Recharts), Agent & Workflow Builder, Prompt Editor + Diff, Tool Registry, Knowledge Upload/Retrieval, Execution Traces, Human Approvals, Providers, Billing, Security, Safety/Incidents, API/Docker Docs | `src/views/*`, `src/components/*` |
+| 02 | AI platform backend | Modular versioned Express `/api/v1/*` API with Zod input validation, pagination, filtering, correlation IDs (`X-Request-Id`), consistent error contract, and structured JSON logs | `server.ts`, `server/routes.ts` |
+| 03 | AI data architecture | PostgreSQL 16 schema with foreign keys, check constraints, composite indexes, unique idempotency index, Row-Level Security policies, plus transactional rollback store | `db/migrations/001_initial_schema.sql`, `db/seed.sql`, `server/store.ts` |
+| 04 | AI platform security | scrypt password hashing, HMAC-SHA256 JWT + refresh rotation + revocation, RBAC across 5 roles, tenant isolation, AES-256-GCM secret vault, SHA-256 scoped API keys, SSRF host/IP blocking, prompt-injection & output redaction | `server/security.ts`, `server/routes.ts` |
+| 05 | Python document pipeline | FastAPI service & Node parity supporting `.md`, `.txt`, `.csv`, `.json` validation, extraction, overlapping chunking, metadata, deterministic 96-dim embeddings, repeatable re-indexing, and Redis worker | `services/gateway-py/app/pipeline.py`, `app/worker.py`, `server/rag.ts` |
+| 06 | FastAPI model gateway | Provider abstraction (`gemini`, `sandbox-deterministic`, `openai-compat-mock`), Pydantic v2 validation, SSE streaming, timeout/retry/backoff policy, automatic fallback, usage metering, health probes | `services/gateway-py/app/main.py`, `app/providers.py`, `server/providers.ts` |
+| 07 | Agent orchestration engine | Bounded `maxSteps` multi-step state machine, persisted step traces, server-enforced tool allowlists, approval pauses + resume, cancellation, and idempotent tool tracking | `server/orchestrator.ts` |
+| 08 | AI provider integrations | Live optional `@google/genai` adapter (via server-side `GEMINI_API_KEY`) + two sandbox/mock adapters + Qdrant vector service in Docker + safe HTTP webhook dry-run adapter | `server/providers.ts`, `docker-compose.yml` |
+| 09 | Docker AI infrastructure | Unified `Dockerfile`, dedicated `Dockerfile.api`, `Dockerfile.frontend` (Nginx), `services/gateway-py/Dockerfile`, and 7-service `docker-compose.yml` + staging/prod overrides with CPU/RAM limits, healthchecks, and private internal network | `Dockerfile*`, `docker-compose*.yml`, `infra/nginx/default.conf` |
+| 10 | Git and prompt version governance | Immutable semver prompt snapshots, `draft -> in_review -> approved -> published` lifecycle, server-enforced branch protection, line-by-line diff viewer, release tags, one-click rollback | `src/views/PromptsView.tsx`, `server/routes.ts` |
+| 11 | AI CI/CD and evaluations | GitHub Actions workflow running typecheck, Vite build, Vitest safety suite, Python pytest, secret scan, Docker builds, plus manual production approval gate | `.github/workflows/ci.yml`, `server/evals.ts` |
+| 12 | AI safety and reliability testing | Automated 8-case safety eval runner in API/UI plus Vitest + Supertest suite covering prompt injection, tenant isolation, unauthorized tools, SSRF, malformed JSON, fallback, loop bounds, quotas, and idempotency | `tests/api.test.ts`, `services/gateway-py/tests/test_gateway.py` |
+| 13 | AI API documentation | Live OpenAPI 3.1 JSON (`/api/v1/openapi.json`), importable Postman v2.1 collection (`/api/v1/postman.json`), and interactive endpoint explorer inside the UI | `server/openapi.ts`, `src/views/DocsDockerView.tsx` |
+| 14 | AI SaaS deployment | Hardened `docker-compose.prod.yml` enforcing required secrets, disabling demo login, non-root containers, internal network isolation, health/readiness endpoints, graceful shutdown, and quota/cost controls | `docker-compose.prod.yml`, `README.md` |
+| 15 | AI incident simulation | 5 controlled incident simulations (token-cost spike, runaway loop, provider 503 outage, cross-tenant probe, unauthorized tool) producing real trace evidence and editable RCA + prevention records | `server/evals.ts`, `src/views/SafetyIncidentsView.tsx` |
+
+## Explicit Disclosure: Completed Features vs. Sandbox / Mocked Components
+
+In accordance with Sections 6 and 11 of the AgentSphere Project Brief:
+
+- **Fully Implemented & Server-Enforced**: JWT signing/verification, refresh rotation, logout token revocation, scrypt password hashing, 5-role RBAC permission matrix, cross-tenant header/query isolation, AES-256-GCM secret encryption, SHA-256 scoped API key verification, SSRF private/loopback/metadata IP blocking, prompt-injection heuristic scanner, output XSS/secret redaction, JSON schema validation, bounded multi-step orchestration, human approval pause/resume, idempotency key deduplication, quota/spend cap HTTP 429/402 enforcement, branch protection HTTP 409 enforcement, overlapping chunking & cosine/lexical retrieval, OpenAPI/Postman export, and Docker/CI definitions.
+- **Sandbox / Simulated Adapters (Clearly Labeled in UI & API)**:
+  - `sandbox-deterministic` and `openai-compat-mock` return deterministic responses so all workflows, schema validation, fallback, and safety drills operate reproducibly without external billing.
+  - External tool executions (`sandbox://*` and `https://*` webhooks) execute in `sandbox_dry_run` mode after full SSRF and allowlist verification so no real third-party systems or payments are modified.
+  - Billing & invoices (`inv_sim_*`) are synthetic simulations only — no real payment processor is integrated.
+  - Default local preview uses the atomic JSON-backed transactional store (`server/store.ts`) for instant boot without a live Postgres daemon; full PostgreSQL 16 + RLS DDL and seed scripts are mounted in `docker-compose.yml`.
+  - Frontend uses React 19 + Vite SPA (instead of Next.js App Router) to match the container runtime while preserving full TypeScript typing, TanStack Query state management, and Tailwind CSS v4 styling.
